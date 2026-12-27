@@ -1,4 +1,4 @@
-import { catalog, categories, serviceFlags, serviceFor } from './catalog.js?v=2.3.0'
+import { catalog, categories, serviceFlags, serviceFor } from './catalog.js?v=2.4.0'
 
 const $ = (s) => document.querySelector(s)
 const sets = new Map(

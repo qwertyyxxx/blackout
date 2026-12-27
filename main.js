@@ -1,14 +1,16 @@
-import { compare, timings, choosePictures } from './compare.js?v=2.3.0'
-import { catalog, serviceFlags, serviceFor } from './catalog.js?v=2.3.0'
-import { setGroup, syncServices, disabledNames, pickServices } from './picker.js?v=2.3.0'
-import { archive, db } from './store.js?v=2.3.0'
+import { onlineConfig, inspectPage, showReport, simulate, readMarkup } from './online.js?v=2.4.0'
+import { compare, timings, choosePictures } from './compare.js?v=2.4.0'
+import { catalog, serviceFlags, serviceFor } from './catalog.js?v=2.4.0'
+import { setGroup, syncServices, disabledNames, pickServices } from './picker.js?v=2.4.0'
+import { archive, db } from './store.js?v=2.4.0'
 const $ = (s) => document.querySelector(s)
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
   )
-const icon = (id, cls = '') => `<svg aria-hidden="true" class="${cls}"><use href="./symbols.svg#${id}"/></svg>`
+const icon = (id, cls = '') =>
+  `<svg aria-hidden="true" class="${cls}"><use href="./symbols.svg#${id}"/></svg>`
 const btn = (action, title, id, cls = '', value = '') =>
   `<button type="button" class="${cls}" data-do="${action}" data-value="${esc(value)}">${id ? icon(id) : ''}${esc(title)}</button>`
 const small = (action, title, id, value = '') =>
@@ -118,13 +120,25 @@ const pages = document.documentElement.hasAttribute('data-pages')
 const repo = 'https://github.com/qwertyyxxx/blackout'
 const setupLink = repo + '#запуск'
 if (pages) {
-  $('nav a[href="#history"]').outerHTML =
-    `<a href="${repo}" target="_blank" rel="noopener noreferrer">${icon('branch')}GitHub</a>`
-  $('.runtime').remove()
-  $('.bar .primary').textContent = 'Открыть в Blackout'
-  $('.bar').insertAdjacentHTML('afterend', `<div class="web-note">
-    <span>Проверки выполняются в Chrome на вашем компьютере.</span>
-    ${btn('sample', 'Пример проверки', 'split')}</div>`)
+  $('.runtime').outerHTML =
+    `<a class="runtime" href="${repo}" target="_blank" rel="noopener noreferrer">${icon('branch')} GitHub</a>`
+  $('.hero p').textContent = 'Узнайте, какие ресурсы страницы попадут под ограничения.'
+  $('.bar .primary').innerHTML = icon('play') + 'Проверить сайт'
+  $('.device').hidden = true
+  $('#mode').options[0].textContent = 'Анализ HTML онлайн'
+  for (const option of [...$('#mode').options].slice(1)) option.textContent += ' · на ПК'
+  $('.bar').insertAdjacentHTML(
+    'afterend',
+    `<div class="web-note">
+    <span>Проверяем публичный адрес по HTTPS без параметров ссылки.</span>
+    ${btn('example-url', 'Google Style Guides без CDN', 'arrow')}</div>`,
+  )
+  $('.options').insertAdjacentHTML(
+    'beforeend',
+    `<div class="how"><strong>Что покажет отчёт</strong>
+    <p>Какие скрипты, стили и картинки указаны в HTML. Меняйте ограничения прямо в отчёте. Сайт не придётся загружать заново.</p></div>`,
+  )
+  $('.settings-footer .note').innerHTML = icon('shield') + 'История хранится в этом браузере'
 } else {
   status()
   setInterval(status, 30000)
@@ -133,12 +147,15 @@ if (pages) {
 
 function openLocal(config) {
   const link = 'http://127.0.0.1:4173/#prepare=' + encodeURIComponent(JSON.stringify(config))
-  popup('Проверка на компьютере', `<div class="pad launch">
+  popup(
+    'Проверка на компьютере',
+    `<div class="pad launch">
     <p>Blackout откроет две сессии Chrome на вашем компьютере. Адрес и настройки передаются в локальное приложение.</p>
     <p>В первый раз откройте <a href="${setupLink}" target="_blank" rel="noopener noreferrer">инструкцию на GitHub</a>. Если Blackout уже установлен, запустите <code>npm start</code> в папке проекта.</p>
     <p>Когда сервер запустится, откройте настройки и нажмите «Запустить тест» в новой вкладке.</p>
     <a class="primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Открыть с настройками ${icon('arrow')}</a>
-    </div>`)
+    </div>`,
+  )
 }
 
 $('#services').innerHTML = providers
@@ -200,6 +217,20 @@ function saveDomains() {
   dialog.close()
 }
 function sync() {
+  if (pages) {
+    const web = cfg.mode === 'page'
+    $('.device').hidden = web
+    $('#capture').closest('label').hidden = web
+    $('.how').hidden = !web
+    $('#rate').closest('label').firstElementChild.textContent = web
+      ? 'Скорость сети для расчёта'
+      : 'Скорость сети'
+    $('[data-do=example-url]').hidden = !web
+    $('.web-note span').textContent = web
+      ? 'Браузер и сервис Blackout проверят HTTPS-адрес без параметров ссылки.'
+      : 'Для этого сценария нужен локальный Blackout с Chrome.'
+    $('.bar .primary').innerHTML = icon(web ? 'play' : 'arrow') + (web ? 'Проверить сайт' : 'Открыть на ПК')
+  }
   hilitePresets()
   const capture = $('#capture')
   capture.disabled = cfg.mode !== 'page' || Boolean(cfg.rate)
@@ -331,7 +362,7 @@ async function showProfiles() {
           .map(
             (
               p,
-            ) => `<div class="row"><button class="name" data-do="apply" data-value="${p.id}">${esc(p.title)}<small>${devices[p.cfg.device][0]} · ${modes[p.cfg.mode]} · ${esc(configDescription(p.cfg))}</small></button>
+            ) => `<div class="row"><button class="name" data-do="apply" data-value="${p.id}">${esc(p.title)}<small>${pages && p.cfg.mode === 'page' ? 'Анализ HTML' : devices[p.cfg.device][0] + ' · ' + modes[p.cfg.mode]} · ${esc(configDescription(p.cfg))}</small></button>
  <div class="btns">${btn('apply', 'Применить', 'arrow', 'outline', p.id)}${small('remove-profile', 'Удалить профиль', 'trash', p.id)}</div></div>`,
           )
           .join('')}</div>`
@@ -342,8 +373,8 @@ function runRows(items) {
     .map(
       (row) => `<div class="row">
  ${icon(row.cfg.device)}
- <button class="name" data-do="open" data-value="${row.id}">${esc(row.cfg.host)}<small>${stamp(row.id)} · ${modes[row.cfg.mode]}</small></button>
- <span class="${row.challenged ? 'pending-security' : row.errors ? 'bad' : row.blocks ? '' : 'ok'}">${row.challenged ? 'Проверка сайта' : row.errors ? 'Сбой' : row.blocks ? 'Заблокировано · ' + row.blocks : 'Успешно'}</span>
+ <button class="name" data-do="open" data-value="${row.id}">${esc(row.cfg.host)}<small>${stamp(row.id)} · ${pages ? 'Прогноз по HTML' : modes[row.cfg.mode]}</small></button>
+ <span class="${row.challenged ? 'pending-security' : row.errors ? 'bad' : row.blocks ? '' : 'ok'}">${row.challenged ? 'Проверка сайта' : row.errors ? 'Сбой' : row.blocks ? (pages ? 'Под фильтром · ' : 'Заблокировано · ') + row.blocks : pages ? 'Готово' : 'Успешно'}</span>
  <div class="btns">${small('rerun', 'Запустить повторно', 'repeat', row.id)}${small('forget', 'Удалить проверку', 'trash', row.id)}${small('open', 'К результатам', 'forward', row.id)}</div></div>`,
     )
     .join('')}</div>`
@@ -365,7 +396,7 @@ async function historyView(recent = false) {
     ) +
     (rows.length
       ? '<input id="query" class="field" type="search" aria-label="Поиск" placeholder="Поиск по адресу"><div id="found"></div>'
-      : empty('История пока пуста', 'Здесь появятся снимки, запросы и результаты проверок.', 'history'))
+      : empty('История пока пуста', 'Здесь появятся результаты проверок.', 'history'))
   if (rows.length) {
     $('#query').oninput = () => {
       const found = rows.filter((row) => row.cfg.url.toLowerCase().includes($('#query').value.toLowerCase()))
@@ -438,7 +469,7 @@ function requestRun(input) {
   if (job) return
   const config = structuredClone(input)
   if (config.mode === 'custom' && !config.steps.length) return editSteps()
-  if (pages) return openLocal(config)
+  if (pages) return config.mode === 'page' ? checkOnline(config) : openLocal(config)
   if (
     config.mode === 'purchase' ||
     config.mode === 'manual' ||
@@ -454,6 +485,60 @@ function requestRun(input) {
 form.onsubmit = (ev) => {
   ev.preventDefault()
   requestRun({ ...cfg, url: $('#url').value.trim() })
+}
+function completeOnline(config, result) {
+  dialog.onclose = null
+  dialog.close()
+  job = null
+  run = simulate(config, result)
+  step = 0
+  go('result/' + run.id)
+  archive(run).catch(() => toast('Не удалось сохранить проверку в этом браузере.'))
+}
+async function checkOnline(input, alternate = false) {
+  const current = { controller: new AbortController() }
+  try {
+    const config = onlineConfig(input)
+    job = current
+    popup(
+      'Проверяем страницу',
+      `<div class="pad launch"><p role="status">${spin} Получаем HTML с ${esc(config.host)}</p>${btn('cancel', 'Отменить', null, 'outline')}</div>`,
+    )
+    dialog.onclose = () => current.controller.abort()
+    const result = await inspectPage(config.url, current.controller.signal, alternate)
+    if (job !== current || current.controller.signal.aborted) return
+    completeOnline(config, result)
+  } catch (e) {
+    if (current.controller.signal.aborted && job !== current) return
+    if (!current.controller.signal.aborted) {
+      dialog.onclose = null
+      popup(
+        'Проверка не завершена',
+        `<div class="pad launch"><p>${esc(e.message)}</p>
+      ${e.alternate ? `<p>Можно передать адрес <b>${esc(onlineConfig(input).url)}</b> сервису Microlink. У него есть лимит запросов, результат может быть из кеша.</p><button id="alt-read" class="primary">Проверить через Microlink</button>` : ''}
+      ${e.alternate || alternate ? `<p>Если у вас есть исходный HTML этой страницы, выберите файл. Он останется в браузере.</p><input type="file" id="markup-file" accept=".htm,.html,text/html" aria-label="Исходный HTML">` : ''}
+      ${btn('close', 'Закрыть', null, 'outline')}</div>`,
+      )
+      if ($('#markup-file'))
+        $('#markup-file').onchange = async (event) => {
+          const file = event.target.files[0]
+          if (!file) return
+          const part = file.slice(0, 1500000)
+          const text = await part.text()
+          if (!dialog.open || !event.target.isConnected) return
+          const config = onlineConfig(input)
+          completeOnline(config, readMarkup(text, config.url, null, part.size, 'Файл HTML'))
+        }
+      if (e.alternate) $('#alt-read').onclick = () => checkOnline(input, true)
+    } else dialog.close()
+  } finally {
+    if (job === current) job = null
+  }
+}
+function recalculate(config) {
+  run = simulate(config, run.online, run.id)
+  draw()
+  archive(run).catch(() => toast('Не удалось обновить историю.'))
 }
 async function startRun(config) {
   dialog.close()
@@ -612,6 +697,11 @@ function blocks(item) {
 function draw() {
   const { cfg: c, frames, names } = run
   hilitePresets(c)
+  if (run.online) {
+    showReport($('#results'), run, { esc, btn, stamp, icon, configDescription, presets, recalculate })
+    hilitePresets(c)
+    return
+  }
   const pair = frames[step],
     live = !!job?.id
   const activity = job ? (job.ready ? 'Управление включено' : job.waiting || names[job.phase || 0]) : ''
@@ -675,7 +765,8 @@ function analysis(search = '') {
     const rows = groups.flat()
     const services = [...new Set(rows.map(serviceName).filter(Boolean))]
     const text = [host, ...services, ...rows.flatMap((r) => [r.reason, ...(r.paths || [])])]
-      .join(' ').toLowerCase()
+      .join(' ')
+      .toLowerCase()
     return { host, groups, rows, services, text }
   })
   const networkErrors = pair.flatMap((f) => f.requests).filter((r) => r.kind === 'error')
@@ -746,8 +837,8 @@ function analysis(search = '') {
  <div class="searchbar"><input id="domain-query" class="field" placeholder="Домен, сервис, путь или код HTTP" type="search" aria-label="Поиск по домену, сервису, пути или коду HTTP">${!job && found.size ? btn('detected', 'Сервисы на странице · ' + found.size, 'layers', 'outline') : ''}</div><div id="network-rows"></div>`
   function populate() {
     const query = $('#domain-query').value.toLowerCase().trim()
-    const matches = index.filter(({ text, rows }) =>
-      text.includes(query) && (filter === 'all' || rows.some((r) => r.kind === filter)),
+    const matches = index.filter(
+      ({ text, rows }) => text.includes(query) && (filter === 'all' || rows.some((r) => r.kind === filter)),
     )
     $('#network-rows').innerHTML =
       matches
@@ -841,6 +932,15 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 function help() {
+  if (pages)
+    return popup(
+      'Как работает проверка',
+      `<div class="pad">
+  <h3>Онлайн</h3><p>Введите публичный HTTPS-адрес. Браузер запрашивает страницу напрямую без cookies. Если чтение запрещено, домен и путь без параметров и фрагмента ссылки получит обработчик Blackout на ChatGPT Sites. Только по отдельной кнопке можно отправить тот же адрес в Microlink. Не вставляйте приватные ссылки. Сайт может перенаправить запрос или потребовать проверку безопасности.</p>
+  <h3>Прогноз</h3><p>Сервис находит ссылки в исходном HTML и применяет к ним выбранные правила. JavaScript не запускается. Вложенные запросы, содержимое CSS и корзину этот режим не проверяет. На больших страницах берём первые 1,5 МБ и до 450 ресурсов.</p>
+  <h3>Как найти причину</h3><p>Попробуйте «Только свой сайт». Раскройте домен, чтобы узнать, что от него зависит. Разрешайте домены по одному. Пересчёт выполняется в браузере, последние 25 отчётов хранятся здесь же.</p>
+  <h3>Снимки и действия</h3><p>Для двух сессий Chrome, ручных действий и корзины выберите сценарий с пометкой «на ПК». Понадобится локальная версия Blackout.</p></div>`,
+    )
   popup(
     'Как работает проверка',
     `<div class="pad">
@@ -871,9 +971,8 @@ document.addEventListener('click', async (event) => {
       case 'pictures':
         choosePictures({ popup, icon, dialog })
         break
-      case 'sample':
-        compare([{ image: './normal.jpg' }, { image: './limited.jpg' }], { popup, icon })
-        $('#modal-heading').textContent = 'Пример · фото товара'
+      case 'example-url':
+        requestRun({ ...defaults, ...presets.find(p => p.key === 'cdn').settings, url: 'https://google.github.io/styleguide/' })
         break
       case 'help':
         help()
@@ -894,6 +993,10 @@ document.addEventListener('click', async (event) => {
       case 'preset': {
         const p = presets.find((p) => p.key === value)
         const previous = structuredClone(!$('#results').hidden && run ? run.cfg : cfg)
+        if (!$('#results').hidden && run?.online) {
+          recalculate({ ...previous, ...p.settings, allow: [], deny: [], exceptions: [] })
+          break
+        }
         if (previous.url && !$('#results').hidden) $('#url').value = previous.url
         cfg = { ...previous, ...p.settings, allow: [], deny: [], exceptions: [] }
         dialog.close()
@@ -979,14 +1082,14 @@ document.addEventListener('click', async (event) => {
         }
         break
       case 'clear':
-        if (confirm('Удалить историю проверок со снимками?')) {
+        if (confirm('Удалить всю историю проверок?')) {
           await db('runs', 'clear')
           run = null
           await historyView()
         }
         break
       case 'forget':
-        if (confirm('Удалить проверку со снимками?')) {
+        if (confirm('Удалить проверку?')) {
           await db('runs', 'delete', Number(value))
           if (run?.id === Number(value)) run = null
           await route()

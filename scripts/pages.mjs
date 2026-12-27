@@ -15,7 +15,9 @@ for (const name of await readdir('public')) {
     <meta name="description" content="Сравните сайт в двух сетях. Найдите, что перестаёт работать без CDN, сторонних сервисов или при медленном интернете." />
     <meta property="og:title" content="Blackout Simulator 2.0" />
     <meta property="og:description" content="Один сайт, две сети. Сравните снимки и настройте свою проверку." />
-    <meta property="og:image" content="https://qwertyyxxx.github.io/blackout/preview.png" />
+    <meta property="og:image" content="https://blackout-sim.github.io/preview.png" />
+    <link rel="canonical" href="https://blackout-sim.github.io/" />
+    <meta property="og:url" content="https://blackout-sim.github.io/" />
     <meta name="referrer" content="no-referrer" />`))
   } else if (name.endsWith('.js')) {
     const js = (await readFile(src, 'utf8'))

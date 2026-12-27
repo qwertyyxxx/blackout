@@ -12,9 +12,9 @@ for (const name of await readdir('public')) {
       .replace('./ui.css', './ui.css?v=' + version)
     await writeFile(out + name, html.replace('<html lang="ru">', '<html lang="ru" data-pages>')
       .replace('<title>Blackout Simulator</title>', `<title>Blackout — симулятор сетевых ограничений</title>
-    <meta name="description" content="Сравните сайт в двух сетях. Найдите, что перестаёт работать без CDN, сторонних сервисов или при медленном интернете." />
+    <meta name="description" content="Введите адрес и узнайте, какие ресурсы страницы зависят от Google, CDN и сторонних сервисов." />
     <meta property="og:title" content="Blackout Simulator 2.0" />
-    <meta property="og:description" content="Один сайт, две сети. Сравните снимки и настройте свою проверку." />
+    <meta property="og:description" content="Проверьте, какие скрипты, стили и изображения попадут под сетевые ограничения." />
     <meta property="og:image" content="https://blackout-sim.github.io/preview.png" />
     <link rel="canonical" href="https://blackout-sim.github.io/" />
     <meta property="og:url" content="https://blackout-sim.github.io/" />

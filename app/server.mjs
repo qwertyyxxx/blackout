@@ -11,6 +11,7 @@ const files = new Map(
     'index.html',
     'ui.css',
     'main.js',
+    'online.js',
     'catalog.mjs',
     'picker.js',
     'compare.js',

@@ -4,7 +4,7 @@
     "playwright-core": "^1.66.1"
   },
   "name": "blackout-simulator",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "scripts": {
     "start": "node app/server.mjs",
     "desktop": "node app/desktop.mjs",

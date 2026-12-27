@@ -17,7 +17,6 @@ const files = new Map(
     'picker.js',
     'compare.js',
     'store.js',
-    'wave.js',
     'logo.svg',
     'symbols.svg',
   ].map((f) => ['/' + f, 'public/' + f]),

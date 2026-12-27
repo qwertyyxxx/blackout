@@ -1,0 +1,6 @@
+[build]
+  command = "npm run pages"
+  publish = "build/pages"
+
+[build.environment]
+  NODE_VERSION = "22"

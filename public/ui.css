@@ -277,16 +277,6 @@ main > section {
   font-weight: 440;
   letter-spacing: -0.024em;
 }
-#wave {
-  position: absolute;
-  right: -4%;
-  top: 3%;
-  height: 97%;
-  width: 61%;
-  z-index: -1;
-  mask-image: linear-gradient(90deg, transparent 0%, black 37%, black 83%, transparent);
-  pointer-events: none;
-}
 .card {
   border-radius: 21px;
   border: 1px solid var(--line);
@@ -335,7 +325,7 @@ main > section {
 input::placeholder,
 textarea::placeholder {
   color: var(--muted);
-  opacity: 0.88;
+  opacity: 1;
 }
 .device {
   position: relative;
@@ -1041,13 +1031,6 @@ textarea.field {
     max-width: 80%;
     margin-top: 8px;
   }
-  #wave {
-    right: -4%;
-    width: 47%;
-    opacity: 0.6;
-    top: -2%;
-    mask-image: linear-gradient(90deg, transparent, black 75%, transparent);
-  }
   .panels {
     grid-template-columns: 100%;
     margin-top: 15px;
@@ -1198,10 +1181,6 @@ textarea.field {
   }
   .service svg {
     width: 25px;
-  }
-  #wave {
-    opacity: 0.3;
-    width: 40%;
   }
   .btns {
     gap: 8px;
@@ -1833,13 +1812,13 @@ body:has(.picker[open]) {
 }
 /* Blackout 2.0 workspace */
 :root {
-  --blue: #315cf4;
+  --blue: #2b55e3;
   --accent: #264ee2;
-  --tint: #edf2ff;
+  --tint: #edf1fc;
   --ink: #131925;
   --text: #414a5d;
-  --muted: #697387;
-  --bg: #f6f8fc;
+  --muted: #606979;
+  --bg: #f8f9fb;
   --fill: #f4f6fa;
   --line: #e4e8f0;
   --edge: #dce1eb;
@@ -1899,14 +1878,10 @@ body {
   margin: 0 2px 0 0;
 }
 .brand span {
-  font-size: 11px;
-  font-weight: 625;
-  color: var(--text);
-  background: var(--fill);
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--muted);
   letter-spacing: -0.02em;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1px 5px;
 }
 nav,
 .utility {
@@ -2038,9 +2013,9 @@ nav a.active svg,
   text-decoration: underline;
 }
 h1 {
-  font-size: clamp(36px, 3.38vw, 50px);
-  font-weight: 655;
-  letter-spacing: -0.057em;
+  font-size: clamp(34px, 3vw, 42px);
+  font-weight: 640;
+  letter-spacing: -0.04em;
 }
 h2 {
   font-size: 20px;
@@ -2048,7 +2023,7 @@ h2 {
 }
 .hero,
 .pagehead {
-  min-height: clamp(164px, 21.5vh, 225px);
+  min-height: clamp(144px, 18vh, 184px);
   padding: 40px 0 30px;
 }
 .hero p,
@@ -2056,25 +2031,14 @@ h2 {
   font-size: 16px;
   margin-top: 12px;
 }
-#wave {
-  right: -5%;
-  width: 61%;
-  top: 5%;
-  height: 100%;
-  mask-image: linear-gradient(90deg, transparent 1%, black 32%, black 78%, transparent 100%);
-}
 .card {
-  border-radius: 18px;
-  box-shadow:
-    0 3px 8px #273c6705,
-    0 1px 2px #273c6706;
+  border-radius: 14px;
+  box-shadow: none;
 }
 .bar {
-  padding: 13px 14px;
+  padding: 9px 10px;
   gap: 12px;
-  box-shadow:
-    0 12px 30px -13px #34477b20,
-    0 2px 5px #34477b08;
+  border-color: var(--edge);
   transition:
     border-color 0.2s,
     box-shadow 0.25s;
@@ -2120,9 +2084,9 @@ h2 {
 }
 .bar .primary {
   min-width: 203px;
-  height: 55px;
-  min-height: 55px;
-  border-radius: 12px;
+  height: 49px;
+  min-height: 49px;
+  border-radius: 9px;
   font-weight: 570;
 }
 .bar .primary svg {
@@ -2130,7 +2094,10 @@ h2 {
 }
 .panels {
   margin-top: 24px;
-  gap: 22px;
+  gap: 0;
+}
+.panel + .panel {
+  border-left: 1px solid var(--line);
 }
 .panel {
   padding: 25px 27px 24px;
@@ -2277,19 +2244,12 @@ h2 {
   .panel {
     padding: 21px 19px;
   }
-  .panels {
-    gap: 16px;
-  }
   .panel-top h2 {
     font-size: 18px;
     gap: 8px;
   }
   .hero p {
     font-size: 15px;
-  }
-  #wave {
-    right: -3%;
-    width: 54%;
   }
   .service small {
     font-size: 12px;
@@ -2385,14 +2345,9 @@ h2 {
   }
   .panels {
     margin-top: 14px;
-    gap: 15px;
   }
   .panel-top h2 {
     font-size: 18px;
-  }
-  #wave {
-    width: 55%;
-    right: -3%;
   }
   .hero p {
     font-size: 15px;
@@ -2450,15 +2405,8 @@ h2 {
   .hero p,
   .pagehead p {
     font-size: 14px;
-    max-width: 68%;
+    max-width: 100%;
     margin-top: 8px;
-  }
-  #wave {
-    width: 49%;
-    opacity: 0.8;
-    top: 3%;
-    height: 94%;
-    mask-image: linear-gradient(90deg, transparent 4%, black 64%, transparent 100%);
   }
   .bar {
     padding: 10px;
@@ -2754,20 +2702,6 @@ h2 {
   [data-do='preset'][aria-pressed='true'] svg:last-child {
     animation: mark-in 0.3s var(--ease);
   }
-  .bar,
-  .panels > .panel,
-  .settings-footer {
-    animation: rise 0.52s var(--ease) backwards;
-  }
-  .panels > .panel:first-child {
-    animation-delay: 0.06s;
-  }
-  .panels > .panel:nth-child(2) {
-    animation-delay: 0.11s;
-  }
-  .settings-footer {
-    animation-delay: 0.15s;
-  }
   #toast:not([hidden]) {
     animation: toast-in 0.3s var(--ease);
   }
@@ -2872,4 +2806,88 @@ h2 {
 }
 .launch a + p {
   margin-top: 20px;
+}
+
+.hero {
+  justify-content: space-between;
+  gap: 20px;
+}
+.coverage {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.coverage:hover {
+  color: var(--accent);
+}
+.service-map {
+  display: grid;
+  grid-template-columns: repeat(28, 1fr);
+  width: clamp(215px, 21vw, 285px);
+}
+.service-map i {
+  aspect-ratio: 1;
+  padding: 18%;
+  background: var(--edge) content-box;
+  border-radius: 45%;
+}
+.service-map .off {
+  background-color: var(--blue);
+}
+.service-map i:hover {
+  background-color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .service-map i {
+    transition: background-color 200ms var(--ease);
+  }
+  .service-map .off {
+    animation: mark-in 300ms var(--ease);
+  }
+}
+@media (max-width: 760px) {
+  .panels {
+    gap: 0;
+    margin-top: 12px;
+  }
+  .panel + .panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .web-note {
+    font-size: 13px;
+  }
+  .hero {
+    display: block;
+  }
+  .coverage {
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 10px;
+    padding: 0;
+    min-height: 40px;
+  }
+  .service-map {
+    width: min(45%, 160px);
+  }
+}
+.coverage-label::before {
+  content: '';
+  display: inline-block;
+  vertical-align: 0.1em;
+  width: 0.52em;
+  height: 0.52em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--edge);
+}
+.coverage:has(.off) .coverage-label::before {
+  background: var(--blue);
 }

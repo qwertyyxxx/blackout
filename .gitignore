@@ -8,6 +8,7 @@
 !/README.md
 !/package.json
 !/package-lock.json
+!/netlify.toml
 !/Blackout.command
 !/Blackout.cmd
 node_modules/

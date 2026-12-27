@@ -20,6 +20,66 @@ export function timings(pair) {
     .join('')}
   <p>Прочерк означает, что браузер не сообщил время события к моменту снимка. Разница рассчитана между тестовой и обычной сетью.</p></details>`
 }
+export function choosePictures({ popup, icon, dialog }) {
+  popup('Сравнить снимки', `<form class="pad picture-form">
+    <p>Выберите два снимка одинакового размера. Файлы останутся в этой вкладке.</p>
+    ${['Обычная сеть', 'Тестовая сеть'].map((name) =>
+      `<label class="control">${name}
+        <span class="field file-field">
+          <span>Выбрать</span><span class="truncate">Файл не выбран</span>
+          <input required type="file" accept="image/png,image/jpeg,image/webp" aria-label="${name}">
+        </span>
+      </label>`).join('')}
+    <p>PNG, JPEG или WebP до 12 МБ и 12 млн пикселей каждый.</p>
+    <p class="issue" role="alert" hidden></p>
+    <button class="primary" type="submit">${icon('split')}Сравнить</button>
+  </form>`)
+  const form = dialog.querySelector('.picture-form')
+  const error = form.querySelector('[role=alert]')
+  const button = form.querySelector('button')
+  form.onchange = ({ target }) => {
+    target.previousElementSibling.textContent = target.files[0]?.name || 'Файл не выбран'
+    error.hidden = true
+  }
+  form.onsubmit = async (event) => {
+    event.preventDefault()
+    if (button.disabled) return
+    const files = [...form.querySelectorAll('input')].map((input) => input.files[0])
+    const urls = []
+    const release = () => urls.forEach((url) => URL.revokeObjectURL(url))
+    button.disabled = true
+    error.hidden = true
+    try {
+      for (const file of files) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+          throw Error('Выберите изображения PNG, JPEG или WebP.')
+        if (file.size > 12 * 1024 * 1024) throw Error('Размер файла превышает 12 МБ.')
+        urls.push(URL.createObjectURL(file))
+      }
+      const [a, b] = await Promise.all(urls.map(async (url) => {
+        const img = new Image()
+        img.src = url
+        await img.decode().catch(() => { throw Error('Не удалось прочитать снимок. Выберите другой файл.') })
+        if (img.naturalWidth * img.naturalHeight > 12_000_000)
+          throw Error('Уменьшите снимки до 12 млн пикселей каждый.')
+        return img.naturalWidth + ' × ' + img.naturalHeight
+      }))
+      if (!dialog.open || !form.isConnected) return release()
+      if (a !== b) throw Error(`Размеры не совпадают (${a} и ${b}). Выберите снимки одинакового размера.`)
+      dialog.addEventListener('close', release, { once: true })
+      compare(urls.map((image) => ({ image })), { popup, icon })
+      dialog.querySelector('#modal-heading').textContent = 'Сравнение · ' + a
+      dialog.querySelector('input[type=range]').focus()
+    } catch (err) {
+      release()
+      error.textContent = err.message
+      error.hidden = false
+    } finally {
+      button.disabled = false
+    }
+  }
+}
+
 export function compare(pair, { popup, icon }) {
   popup(
     'Сравнение снимков',
@@ -29,7 +89,8 @@ export function compare(pair, { popup, icon }) {
       <img alt="Тестовая сеть"><img alt="Обычная сеть">
       <canvas hidden></canvas><div class="handle">${icon('split')}</div>
       <input type="range" min="0" max="100" value="50" aria-label="Граница между снимками">
-    </div><p class="compare-info" aria-live="polite">Передвиньте границу, чтобы сравнить страницы.</p>`,
+    </div><p class="compare-info" aria-live="polite">Передвиньте границу, чтобы сравнить страницы.</p>
+    <button class="outline save-diff" hidden>${icon('export')}Сохранить карту PNG</button>`,
     'comparison',
   )
   const root = document.querySelector('.comparison')
@@ -39,6 +100,20 @@ export function compare(pair, { popup, icon }) {
   const canvas = stage.querySelector('canvas')
   const btn = root.querySelector('#difference')
   const info = root.querySelector('.compare-info')
+  const save = root.querySelector('.save-diff')
+  save.onclick = () => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        info.textContent = 'Браузер не смог сохранить карту.'
+        return
+      }
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = 'blackout-diff.png'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }, 'image/png')
+  }
   const original = info.textContent
   let summary
   slider.oninput = () => stage.style.setProperty('--pos', slider.value + '%')
@@ -72,10 +147,12 @@ export function compare(pair, { popup, icon }) {
         const x = a.data,
           y = b.data
         const delta = Math.max(
+          Math.abs(x[i + 3] - y[i + 3]),
           Math.abs(x[i] - y[i]),
           Math.abs(x[i + 1] - y[i + 1]),
           Math.abs(x[i + 2] - y[i + 2]),
         )
+        x[i + 3] = 255
         if (delta > 32) {
           changed++
           x[i] = 246
@@ -96,6 +173,7 @@ export function compare(pair, { popup, icon }) {
     stage.classList.toggle('highlight', show)
     canvas.hidden = !show
     slider.hidden = show
+    save.hidden = !show
     btn.setAttribute('aria-pressed', String(show))
     info.textContent = show ? summary : original
   }

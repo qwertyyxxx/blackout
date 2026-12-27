@@ -169,6 +169,14 @@ test('Восстановление после 404 страницы и диагн
   await page.click('#settings button[type=submit]')
   await page.waitForSelector('[data-do=export]')
   assert.match(await page.innerText('#analysis'), /отдельным ресурсам/)
+  await page.fill('#domain-query', '/404')
+  assert.match(await page.innerText('#network-rows'), /404/)
+  await page.click('[data-do=filter][data-value=all]')
+  assert.equal(await page.inputValue('#domain-query'), '/404')
+  await page.fill('#domain-query', 'http 404')
+  assert.match(await page.innerText('#network-rows'), /404/)
+  await page.fill('#domain-query', '/missing-never-requested')
+  assert.equal(await page.locator('#network-rows .summary').count(), 0)
   assert.equal(await page.locator('.lane .issue').count(), 0)
   await page.click('[data-do=filter][data-value=blocked]')
   assert.match(await page.innerText('#network-rows'), /по этому фильтру нет/)
@@ -237,43 +245,38 @@ test('Пресеты, время загрузки, сравнение снимк
   assert.deepEqual(issues, [])
 })
 
-test('Звуки включаются по выбору, запоминаются и не загружаются без действия', async (t) => {
+test('Сравнение своих снимков на телефоне без отправки файлов и звуков', async (t) => {
   const { page, issues } = await setup(t)
-  const sound = page.locator('[data-do=sound]')
-  const played = () => page.evaluate(() => window.cues)
-  await page.addInitScript(() => {
-    window.cues = []
-    const start = AudioBufferSourceNode.prototype.start
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      window.cues.push(args.slice(1))
-      return start.apply(this, args)
-    }
-  })
-  let requests = 0
+  await page.evaluate(() => localStorage.setItem('blackout-fx', 'on'))
+  const requests = []
   page.on('request', (req) => {
-    if (req.url().endsWith('/ui-fx.wav')) requests++
+    if (req.method() !== 'GET' || /feedback[.]js|[.]wav/.test(req.url())) requests.push(req.url())
   })
-  await page.reload()
-  await page.click('#all')
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false')
-  assert.equal(requests, 0)
-  await sound.click()
-  await page.waitForFunction(() => window.cues.length === 1)
-  await page.click('#google')
-  await page.waitForFunction(() => window.cues.length === 2)
-  assert.equal(requests, 1)
-  assert.deepEqual(
-    (await played()).map((c) => c[0]),
-    [0.5, 0.25],
-  )
-  await page.reload()
-  assert.equal(await sound.getAttribute('aria-pressed'), 'true')
   await page.setViewportSize({ width: 320, height: 680 })
+  await page.reload()
+  assert.equal(await page.locator('[data-do=sound],audio').count(), 0)
+  await page.click('[data-do=pictures]')
+  const inputs = page.locator('.picture-form input')
+  await inputs.first().setInputFiles('site/normal.jpg')
+  await inputs.last().setInputFiles('site/preview.png')
+  await page.click('.picture-form .primary')
+  await page.waitForSelector('.picture-form [role=alert]:visible')
+  assert.match(await page.innerText('.picture-form [role=alert]'), /Размеры не совпадают/)
+  await inputs.last().setInputFiles('site/limited.jpg')
+  await page.click('.picture-form .primary')
+  await page.click('#difference')
+  assert.match(await page.innerText('.compare-info'), /46,31/)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320))
-  await sound.click()
+  const downloaded = page.waitForEvent('download')
+  await page.click('.save-diff')
+  const file = await downloaded
+  assert.equal(file.suggestedFilename(), 'blackout-diff.png')
+  const png = await readFile(await file.path())
+  assert.equal(png.readUInt32BE(16), 618)
+  assert.equal(png.readUInt32BE(20), 1140)
+  await page.keyboard.press('Escape')
   await page.click('#all')
-  assert.equal(requests, 1)
-  assert.deepEqual(await played(), [])
+  assert.deepEqual(requests, [])
   assert.deepEqual(issues, [])
 })
 

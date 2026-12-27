@@ -11,8 +11,6 @@ const files = new Map(
     'index.html',
     'ui.css',
     'main.js',
-    'feedback.js',
-    'ui-fx.wav',
     'catalog.mjs',
     'picker.js',
     'compare.js',
@@ -33,7 +31,6 @@ const mime = {
   css: 'text/css',
   svg: 'image/svg+xml',
   woff2: 'font/woff2',
-  wav: 'audio/wav',
 }
 
 export function start(port = 4173) {
@@ -52,7 +49,7 @@ export function start(port = 4173) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+      "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
     )
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cache-Control', 'no-store')

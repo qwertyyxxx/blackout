@@ -1,9 +1,16 @@
-import { catalog, categories, serviceFlags, serviceFor } from './catalog.js'
+import { catalog, categories, serviceFlags, serviceFor } from './catalog.js?v=2.2.2'
 
 const $ = (s) => document.querySelector(s)
 const sets = new Map(
   catalog.map(({ key }) => [key, catalog.filter((item) => item.key === key || item.parent === key)]),
 )
+const map = $('.service-map')
+const cells = catalog.map(({ name }) => {
+  const cell = document.createElement('i')
+  cell.title = name
+  map.append(cell)
+  return cell
+})
 export function setGroup(cfg, id, enabled) {
   for (const item of sets.get(id)) cfg[item.key] = enabled
 }
@@ -19,6 +26,13 @@ export function syncServices(cfg, providers) {
       : desc
   }
   const off = catalog.filter(({ key }) => !cfg[key]).length
+  catalog.forEach(({ key, name }, i) => {
+    cells[i].classList.toggle('off', !cfg[key])
+    cells[i].title = name + (cfg[key] ? ' · включено' : ' · отключено')
+  })
+  const label = off ? 'Отключено ' + off + ' из ' + catalog.length : 'Все сервисы включены'
+  $('.coverage-label').textContent = label
+  $('.coverage').setAttribute('aria-label', label + (off ? '. Показать отключённые сервисы' : '. Открыть каталог'))
   $('#all').textContent = off ? 'Включить все' : 'Отключить все'
   $('#catalog-count').textContent = catalog.length
   $('#catalog-off').textContent = off ? 'Отключено · ' + off : 'Все включены'
@@ -49,7 +63,7 @@ const icons = [
   'list',
 ]
 const other = 'Другие домены'
-export function pickServices({ config, popup, icon, apply, found }) {
+export function pickServices({ config, popup, icon, apply, found, disabledOnly }) {
   const flags = serviceFlags(config)
   const sections = [
     ['Все сервисы', 'layers'],
@@ -64,7 +78,7 @@ export function pickServices({ config, popup, icon, apply, found }) {
       : label === 'Отключённые'
         ? !flags[s.key]
         : label === s.group)
-  let selection = sections[0][0]
+  let selection = disabledOnly ? 'Отключённые' : sections[0][0]
   popup(
     'Доступ к сервисам',
     `

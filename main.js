@@ -1,9 +1,8 @@
-import {play} from './feedback.js'
-import { compare, timings } from './compare.js'
-import { catalog, serviceFlags, serviceFor } from './catalog.js'
-import { setGroup, syncServices, disabledNames, pickServices } from './picker.js'
-import { wave } from './wave.js'
-import { archive, db } from './store.js'
+import {play} from './feedback.js?v=2.2.2'
+import { compare, timings } from './compare.js?v=2.2.2'
+import { catalog, serviceFlags, serviceFor } from './catalog.js?v=2.2.2'
+import { setGroup, syncServices, disabledNames, pickServices } from './picker.js?v=2.2.2'
+import { archive, db } from './store.js?v=2.2.2'
 const $ = (s) => document.querySelector(s)
 const esc = (v) =>
   String(v ?? '').replace(
@@ -69,7 +68,6 @@ function theme(v) {
   localStorage.setItem('blackout-theme', v)
 }
 theme(localStorage.getItem('blackout-theme') || 'light')
-wave($('#wave'))
 const presets = [
   ['clean', 'Без ограничений', 'globe', {}],
   ['google', 'Без Google', 'offline', { google: false }],
@@ -124,10 +122,10 @@ if (pages) {
   $('nav a[href="#history"]').outerHTML =
     `<a href="${repo}" target="_blank" rel="noopener noreferrer">${icon('branch')}GitHub</a>`
   $('.runtime').outerHTML = `<a class="runtime" href="${releaseZip}">${icon('export')}Скачать Blackout</a>`
-  $('.bar .primary').innerHTML = 'Продолжить' + icon('forward')
+  $('.bar .primary').textContent = 'Открыть в Blackout'
   $('.bar').insertAdjacentHTML('afterend', `<div class="web-note">
-    <span>Для проверки своего сайта нужен <a href="${releaseZip}">Blackout для компьютера</a>.</span>
-    ${btn('sample', 'Сравнить пример', 'split')}</div>`)
+    <span>Для запуска нужен <a href="${releaseZip}">Blackout для компьютера</a>.</span>
+    ${btn('sample', 'Пример проверки', 'split')}</div>`)
 } else {
   status()
   setInterval(status, 30000)
@@ -914,9 +912,11 @@ document.addEventListener('click', async (event) => {
         sync()
         break
       }
+      case 'coverage':
       case 'catalog':
         pickServices({
           config: cfg,
+          disabledOnly: action === 'coverage' && catalog.some(({ key }) => !cfg[key]),
           popup,
           icon,
           apply: (flags) => {

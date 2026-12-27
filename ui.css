@@ -2645,14 +2645,6 @@ h2 {
     gap: 6px;
   }
 }
-.utility [data-do='sound'] small {
-  font-size: 12px;
-  margin-left: auto;
-}
-.utility [data-do='sound'][aria-pressed='true'] small,
-.utility [data-do='sound'][aria-pressed='true'] svg {
-  color: var(--accent);
-}
 [data-do='preset'] {
   white-space: nowrap;
   position: relative;
@@ -2668,11 +2660,6 @@ h2 {
     gap: 8px;
     padding-left: 9px;
     padding-right: 24px;
-  }
-}
-@media (max-width: 1000px) {
-  .utility [data-do='sound'] small {
-    display: none;
   }
 }
 @media (max-width: 390px) {
@@ -2778,7 +2765,7 @@ h2 {
   }
 }
 
-.web-note, .launch a {
+.web-note, .launch .primary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2804,8 +2791,11 @@ h2 {
 .web-note button:hover, .web-note a:hover {
   color: var(--ink);
 }
-.launch a + p {
-  margin-top: 20px;
+.launch p a {
+  color: var(--accent);
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .hero {
@@ -2890,4 +2880,44 @@ h2 {
 }
 .coverage:has(.off) .coverage-label::before {
   background: var(--blue);
+}
+
+.picture-form .control {
+  margin-top: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.picture-form .file-field {
+  position: relative;
+  padding: 8px;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+}
+.file-field:focus-within {
+  outline: 2px solid var(--blue);
+}
+.file-field input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-field span:first-child {
+  background: var(--fill);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 8px 10px;
+  font: inherit;
+}
+.file-field:hover span:first-child {
+  background: var(--tint);
+  color: var(--accent);
+}
+.picture-form .issue {
+  color: var(--red);
+}
+.save-diff {
+  margin: 0 auto 18px;
 }

@@ -1,8 +1,7 @@
-import {play} from './feedback.js?v=2.2.2'
-import { compare, timings } from './compare.js?v=2.2.2'
-import { catalog, serviceFlags, serviceFor } from './catalog.js?v=2.2.2'
-import { setGroup, syncServices, disabledNames, pickServices } from './picker.js?v=2.2.2'
-import { archive, db } from './store.js?v=2.2.2'
+import { compare, timings, choosePictures } from './compare.js?v=2.3.0'
+import { catalog, serviceFlags, serviceFor } from './catalog.js?v=2.3.0'
+import { setGroup, syncServices, disabledNames, pickServices } from './picker.js?v=2.3.0'
+import { archive, db } from './store.js?v=2.3.0'
 const $ = (s) => document.querySelector(s)
 const esc = (v) =>
   String(v ?? '').replace(
@@ -117,14 +116,14 @@ async function status() {
 }
 const pages = document.documentElement.hasAttribute('data-pages')
 const repo = 'https://github.com/qwertyyxxx/blackout'
-const releaseZip = repo + '/releases/latest/download/Blackout-Web.zip'
+const setupLink = repo + '#запуск'
 if (pages) {
   $('nav a[href="#history"]').outerHTML =
     `<a href="${repo}" target="_blank" rel="noopener noreferrer">${icon('branch')}GitHub</a>`
-  $('.runtime').outerHTML = `<a class="runtime" href="${releaseZip}">${icon('export')}Скачать Blackout</a>`
+  $('.runtime').remove()
   $('.bar .primary').textContent = 'Открыть в Blackout'
   $('.bar').insertAdjacentHTML('afterend', `<div class="web-note">
-    <span>Для запуска нужен <a href="${releaseZip}">Blackout для компьютера</a>.</span>
+    <span>Проверки выполняются в Chrome на вашем компьютере.</span>
     ${btn('sample', 'Пример проверки', 'split')}</div>`)
 } else {
   status()
@@ -136,8 +135,7 @@ function openLocal(config) {
   const link = 'http://127.0.0.1:4173/#prepare=' + encodeURIComponent(JSON.stringify(config))
   popup('Проверка на компьютере', `<div class="pad launch">
     <p>Blackout откроет две сессии Chrome на вашем компьютере. Адрес и настройки передаются в локальное приложение.</p>
-    <a class="outline" href="${releaseZip}">${icon('export')}Скачать Blackout · ZIP</a>
-    <p>Установите Node.js 20 или новее и Google Chrome. Распакуйте архив и выполните <code>npm start</code> в папке с package.json.</p>
+    <p>В первый раз откройте <a href="${setupLink}" target="_blank" rel="noopener noreferrer">инструкцию на GitHub</a>. Если Blackout уже установлен, запустите <code>npm start</code> в папке проекта.</p>
     <p>Когда сервер запустится, откройте настройки и нажмите «Запустить тест» в новой вкладке.</p>
     <a class="primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Открыть с настройками ${icon('arrow')}</a>
     </div>`)
@@ -518,7 +516,6 @@ async function startRun(config) {
     if (job !== current) return
     job = null
     draw()
-    play(run.frames.some(pair=>pair.some(f=>f.error))?'pop':'done')
     await archive(run).catch(() =>
       toast('Не удалось записать историю. Скачайте отчёт, чтобы сохранить результат.'),
     )
@@ -662,17 +659,31 @@ function draw() {
   }
   if (pair) analysis()
 }
-function analysis() {
+function analysis(search = '') {
   const pair = run.frames[step],
     right = pair[1]
   const denied = blocks(right)
-  const domainNames = [...new Set(pair.flatMap((f) => f.requests.map((row) => row.host)))]
+  // Index once per report view so typing does not rescan all requests for every domain.
+  const domains = new Map()
+  pair.forEach((lane, i) => {
+    for (const r of lane.requests) {
+      if (!domains.has(r.host)) domains.set(r.host, [[], []])
+      domains.get(r.host)[i].push(r)
+    }
+  })
+  const index = Array.from(domains, ([host, groups]) => {
+    const rows = groups.flat()
+    const services = [...new Set(rows.map(serviceName).filter(Boolean))]
+    const text = [host, ...services, ...rows.flatMap((r) => [r.reason, ...(r.paths || [])])]
+      .join(' ').toLowerCase()
+    return { host, groups, rows, services, text }
+  })
   const networkErrors = pair.flatMap((f) => f.requests).filter((r) => r.kind === 'error')
   const categories = { blocked: 'Блокировки', error: 'Ошибки сети', all: 'Все домены' }
   const total = {
     blocked: new Set(pair.flatMap(blocks).map((r) => r.host)).size,
     error: new Set(networkErrors.map((r) => r.host)).size,
-    all: domainNames.length,
+    all: domains.size,
   }
   const docs = pair.map((item) => item.navigation?.at(-1))
   const main404 = docs.some((doc) => doc?.status === 404)
@@ -732,23 +743,16 @@ function analysis() {
     .join('')}</div></div>
  <p class="hint">${message}${missingHint}</p>
  ${home ? `<div class="recovery">${btn('root-url', 'Проверить главную', 'globe', 'outline')}${btn('edit', 'Изменить адрес', null, 'outline')}</div>` : ''}
- <div class="searchbar"><input id="domain-query" class="field" placeholder="Домен или сервис" type="search" aria-label="Поиск по домену">${!job && found.size ? btn('detected', 'Сервисы на странице · ' + found.size, 'layers', 'outline') : ''}</div><div id="network-rows"></div>`
+ <div class="searchbar"><input id="domain-query" class="field" placeholder="Домен, сервис, путь или код HTTP" type="search" aria-label="Поиск по домену, сервису, пути или коду HTTP">${!job && found.size ? btn('detected', 'Сервисы на странице · ' + found.size, 'layers', 'outline') : ''}</div><div id="network-rows"></div>`
   function populate() {
     const query = $('#domain-query').value.toLowerCase().trim()
-    const matches = domainNames.filter(
-      (host) =>
-        (host.includes(query) ||
-          pair.some((f) =>
-            f.requests.some((r) => r.host === host && serviceName(r)?.toLowerCase().includes(query)),
-          )) &&
-        (filter === 'all' || pair.some((f) => f.requests.some((r) => r.host === host && r.kind === filter))),
+    const matches = index.filter(({ text, rows }) =>
+      text.includes(query) && (filter === 'all' || rows.some((r) => r.kind === filter)),
     )
     $('#network-rows').innerHTML =
       matches
-        .map((host) => {
-          const groups = pair.map((item) => item.requests.filter((r) => r.host === host))
+        .map(({ host, groups, services, rows }) => {
           const blocked = groups[1].some((r) => r.kind === 'blocked' && r.reason !== 'Локальный ресурс')
-          const services = [...new Set(groups.flat().map(serviceName).filter(Boolean))]
           const canDeny =
             !job &&
             !blocked &&
@@ -783,10 +787,11 @@ function analysis() {
               return `<small class="${list.some((r) => r.kind === 'error' || r.kind === 'blocked') ? 'bad' : list.some((r) => r.kind === 'challenge') ? 'pending-security' : ''}">${i ? 'Тестовая' : 'Обычная'} · ${esc(description || 'Нет запроса')}</small>`
             })
             .join('')
-          return `<div class="summary"><div><details ${filter === 'error' && groups.flat().some((r) => r.reason === 'HTTP 404') ? 'open' : ''}><summary><b>${esc(host)}</b> <span class="service-name">${esc(services.join(', '))}</span></summary><ul>${paths.join('')}</ul>${canDeny ? btn('deny-host', 'Заблокировать и повторить', 'repeat', 'outline', host) : ''}</details>${info}</div>${blocked && !job ? btn('allow', 'Разрешить и повторить', 'repeat', 'outline', host) : ''}</div>`
+          return `<div class="summary"><div><details ${query || (filter === 'error' && rows.some((r) => r.reason === 'HTTP 404')) ? 'open' : ''}><summary><b>${esc(host)}</b> <span class="service-name">${esc(services.join(', '))}</span></summary><ul>${paths.join('')}</ul>${canDeny ? btn('deny-host', 'Заблокировать и повторить', 'repeat', 'outline', host) : ''}</details>${info}</div>${blocked && !job ? btn('allow', 'Разрешить и повторить', 'repeat', 'outline', host) : ''}</div>`
         })
         .join('') || '<p class="hint">Запросов по этому фильтру нет.</p>'
   }
+  $('#domain-query').value = search
   $('#domain-query').oninput = populate
   populate()
 }
@@ -840,6 +845,7 @@ function help() {
     'Как работает проверка',
     `<div class="pad">
  <h3>Два браузера</h3><p>Введите URL, выберите устройство и запустите тест. Слева — обычная сеть, справа — выбранные ограничения. Оба окна открываются с чистыми cookie. Для локального сайта укажите http:// и порт.</p>
+ <h3>Сравнение снимков</h3><p>Чтобы сравнить два файла без запуска теста, нажмите «Сравнить снимки» и выберите изображения одинакового размера. Обработка выполняется в этой вкладке.</p>
  <h3>Быстрые пресеты</h3><p>Пресет заменяет правила сети, включая списки доменов и исключения. Адрес, устройство и сценарий сохраняются. Чтобы вернуть предыдущие правила, нажмите «Отменить» в уведомлении.</p>
  <h3>Режим загрузки</h3><p>Быстрый снимок показывает первый экран. Фоновые запросы, отложенные изображения и поздние изменения могут в него не попасть. Полный режим ждёт событие загрузки и подходит для детального анализа. При ограничении скорости или выполнении действий он включается автоматически.</p>
  <h3>Сценарии</h3><p>«Покупка товара» ищет стандартные кнопки корзины и блок доставки. Для нестандартного магазина укажите CSS-селекторы в «Своих шагах». Для ручного сравнения выберите «Ручная проверка».</p>
@@ -862,6 +868,9 @@ document.addEventListener('click', async (event) => {
   const { do: action, value } = button.dataset
   try {
     switch (action) {
+      case 'pictures':
+        choosePictures({ popup, icon, dialog })
+        break
       case 'sample':
         compare([{ image: './normal.jpg' }, { image: './limited.jpg' }], { popup, icon })
         $('#modal-heading').textContent = 'Пример · фото товара'
@@ -1033,7 +1042,7 @@ document.addEventListener('click', async (event) => {
         break
       case 'filter':
         filter = value
-        analysis()
+        analysis($('#domain-query').value)
         break
       case 'finish':
       case 'snapshot':

@@ -1,0 +1,17 @@
+/*
+!/.gitignore
+!/app/
+!/public/
+!/tests/
+!/site/
+!/scripts/
+!/README.md
+!/package.json
+!/package-lock.json
+!/Blackout.command
+!/Blackout.cmd
+node_modules/
+.env*
+*.dat
+*.log
+.DS_Store
